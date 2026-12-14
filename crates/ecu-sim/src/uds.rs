@@ -28,7 +28,14 @@ pub struct Runtime {
 
 impl Runtime {
     pub fn new() -> Self {
-        Self { session: 1, unlocked: false, seed: None, dtc_setting_on: true, last_activity: Instant::now(), seed_ctr: 0x1234_5678 }
+        Self {
+            session: 1,
+            unlocked: false,
+            seed: None,
+            dtc_setting_on: true,
+            last_activity: Instant::now(),
+            seed_ctr: 0x1234_5678,
+        }
     }
     pub fn reset(&mut self) {
         self.session = 1;
@@ -76,20 +83,30 @@ pub fn service_name(sid: u8) -> &'static str {
         0x2E => "WriteDataByIdentifier",
         0x3E => "TesterPresent",
         0x85 => "ControlDTCSetting",
-        _ => "UnknownService",
+        _ => crate::obd::service_name(sid).unwrap_or("UnknownService"),
     }
 }
 
 fn hex(d: &[u8]) -> String {
-    d.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
+    d.iter()
+        .map(|b| format!("{b:02X}"))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Human-readable one-liner for the traffic log.
 pub fn describe(msg: &[u8]) -> String {
     match msg {
         [] => "(empty)".into(),
-        [0x7F, sid, nrc, ..] => format!("NRC {} → 0x{nrc:02X} {}", service_name(*sid), nrc_name(*nrc)),
-        [s, rest @ ..] if *s >= 0x40 && (*s ^ 0x40) < 0x40 || [0x50, 0x51, 0x54, 0x59, 0x62, 0x67, 0x6E, 0x7E, 0xC5].contains(s) => {
+        [0x7F, sid, nrc, ..] => format!(
+            "NRC {} → 0x{nrc:02X} {}",
+            service_name(*sid),
+            nrc_name(*nrc)
+        ),
+        [s, rest @ ..]
+            if *s >= 0x40 && (*s ^ 0x40) < 0x40
+                || [0x50, 0x51, 0x54, 0x59, 0x62, 0x67, 0x6E, 0x7E, 0xC5].contains(s) =>
+        {
             format!("+{} [{}]", service_name(s ^ 0x40), hex(rest))
         }
         [s, rest @ ..] => format!("{} [{}]", service_name(*s), hex(rest)),
@@ -114,6 +131,7 @@ pub fn handle(p: &mut EcuProfile, rt: &mut Runtime, req: &[u8], now: Instant) ->
         0x2E => svc_2e(p, rt, req),
         0x3E => svc_3e(req),
         0x85 => svc_85(rt, req),
+        0x01..=0x0A => crate::obd::handle(p, rt, req),
         _ => neg(sid, NRC_SERVICE_NOT_SUPPORTED),
     }
 }
@@ -134,7 +152,14 @@ fn svc_10(p: &EcuProfile, rt: &mut Runtime, req: &[u8]) -> Option<Vec<u8>> {
                 return None;
             }
             let p2s = p.timing.p2star_ms / 10;
-            Some(vec![0x50, sub, (p.timing.p2_ms >> 8) as u8, p.timing.p2_ms as u8, (p2s >> 8) as u8, p2s as u8])
+            Some(vec![
+                0x50,
+                sub,
+                (p.timing.p2_ms >> 8) as u8,
+                p.timing.p2_ms as u8,
+                (p2s >> 8) as u8,
+                p2s as u8,
+            ])
         }
         _ => neg(0x10, NRC_SUBFUNCTION_NOT_SUPPORTED),
     }
@@ -149,7 +174,11 @@ fn svc_11(rt: &mut Runtime, req: &[u8]) -> Option<Vec<u8>> {
         return neg(0x11, NRC_SUBFUNCTION_NOT_SUPPORTED);
     }
     rt.reset();
-    if req[1] & 0x80 != 0 { None } else { Some(vec![0x51, sub]) }
+    if req[1] & 0x80 != 0 {
+        None
+    } else {
+        Some(vec![0x51, sub])
+    }
 }
 
 fn svc_14(p: &mut EcuProfile, req: &[u8]) -> Option<Vec<u8>> {
@@ -174,7 +203,12 @@ fn svc_14(p: &mut EcuProfile, req: &[u8]) -> Option<Vec<u8>> {
 }
 
 fn push_dtc(out: &mut Vec<u8>, d: &DtcEntry) {
-    out.extend_from_slice(&[(d.code >> 16) as u8, (d.code >> 8) as u8, d.code as u8, d.status]);
+    out.extend_from_slice(&[
+        (d.code >> 16) as u8,
+        (d.code >> 8) as u8,
+        d.code as u8,
+        d.status,
+    ]);
 }
 
 fn svc_19(p: &EcuProfile, req: &[u8]) -> Option<Vec<u8>> {
@@ -188,14 +222,24 @@ fn svc_19(p: &EcuProfile, req: &[u8]) -> Option<Vec<u8>> {
             }
             let n = p.dtcs.iter().filter(|d| d.status & req[2] != 0).count() as u16;
             // 0x01 = DTCFormatIdentifier ISO14229-1 (3-byte DTC)
-            Some(vec![0x59, 0x01, AVAILABILITY_MASK, 0x01, (n >> 8) as u8, n as u8])
+            Some(vec![
+                0x59,
+                0x01,
+                AVAILABILITY_MASK,
+                0x01,
+                (n >> 8) as u8,
+                n as u8,
+            ])
         }
         0x02 => {
             if req.len() != 3 {
                 return neg(0x19, NRC_INCORRECT_LENGTH);
             }
             let mut out = vec![0x59, 0x02, AVAILABILITY_MASK];
-            p.dtcs.iter().filter(|d| d.status & req[2] != 0).for_each(|d| push_dtc(&mut out, d));
+            p.dtcs
+                .iter()
+                .filter(|d| d.status & req[2] != 0)
+                .for_each(|d| push_dtc(&mut out, d));
             Some(out)
         }
         0x04 => {
@@ -344,7 +388,11 @@ fn svc_85(rt: &mut Runtime, req: &[u8]) -> Option<Vec<u8>> {
     match sub {
         1 | 2 => {
             rt.dtc_setting_on = sub == 1;
-            if req[1] & 0x80 != 0 { None } else { Some(vec![0xC5, sub]) }
+            if req[1] & 0x80 != 0 {
+                None
+            } else {
+                Some(vec![0xC5, sub])
+            }
         }
         _ => neg(0x85, NRC_SUBFUNCTION_NOT_SUPPORTED),
     }
@@ -376,7 +424,10 @@ mod tests {
         let mut rt = Runtime::new();
         let r = handle(&mut p, &mut rt, &[0x19, 0x01, 0x08], Instant::now()).unwrap();
         assert_eq!(r, vec![0x59, 0x01, 0xFF, 0x01, 0x00, 0x02]); // P0301 + U0100 confirmed
-        assert_eq!(handle(&mut p, &mut rt, &[0x14, 0xFF, 0xFF, 0xFF], Instant::now()).unwrap(), vec![0x54]);
+        assert_eq!(
+            handle(&mut p, &mut rt, &[0x14, 0xFF, 0xFF, 0xFF], Instant::now()).unwrap(),
+            vec![0x54]
+        );
         let r = handle(&mut p, &mut rt, &[0x19, 0x01, 0xFF], Instant::now()).unwrap();
         assert_eq!(r[4..], [0, 0]);
     }
@@ -389,14 +440,20 @@ mod tests {
         let mut p = default_powertrain();
         let mut rt = Runtime::new();
         let t = Instant::now();
-        assert_eq!(handle(&mut p, &mut rt, &[0x22, 0x03, 0x00], t).unwrap(), vec![0x7F, 0x22, 0x33]);
+        assert_eq!(
+            handle(&mut p, &mut rt, &[0x22, 0x03, 0x00], t).unwrap(),
+            vec![0x7F, 0x22, 0x33]
+        );
         let s = handle(&mut p, &mut rt, &[0x27, 0x01], t).unwrap();
         let seed = u32::from_be_bytes([s[2], s[3], s[4], s[5]]);
         let key = (seed ^ p.security.key_xor).to_be_bytes();
         let mut k = vec![0x27, 0x02];
         k.extend_from_slice(&key);
         assert_eq!(handle(&mut p, &mut rt, &k, t).unwrap(), vec![0x67, 0x02]);
-        assert_eq!(handle(&mut p, &mut rt, &[0x22, 0x03, 0x00], t).unwrap()[0], 0x62);
+        assert_eq!(
+            handle(&mut p, &mut rt, &[0x22, 0x03, 0x00], t).unwrap()[0],
+            0x62
+        );
     }
     #[test]
     fn tester_present_suppress() {

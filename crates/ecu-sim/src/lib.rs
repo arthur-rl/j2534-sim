@@ -1,6 +1,7 @@
 //! Virtual ECUs + a synchronous virtual CAN bus. UI-independent: the GUI,
 //! the IPC server and the shims' embedded fallback all reuse this crate.
 pub mod bus;
+pub mod obd;
 pub mod server;
 pub mod uds;
 
@@ -19,7 +20,10 @@ pub struct EmbeddedBackend {
 impl EmbeddedBackend {
     pub fn new(cfg: SimConfig) -> Self {
         let shared = SimShared::new(cfg);
-        Self { bus: Arc::new(Mutex::new(Bus::new(shared.clone()))), shared }
+        Self {
+            bus: Arc::new(Mutex::new(Bus::new(shared.clone()))),
+            shared,
+        }
     }
 }
 
