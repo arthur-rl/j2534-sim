@@ -3,6 +3,8 @@
 # j2534-sim
 
 **A J2534 Pass-Thru device and vehicle ECU simulator, written in Rust.**
+**Initial application written by Claude (I may make minor changes and improvements), I cannot take any credit for this at all**>
+
 
 Load it from a real diagnostic tool, read live data and fault codes from simulated ECUs,
 and edit everything on the fly from a GPU-accelerated [GPUI](https://www.gpui.rs) interface.
@@ -31,7 +33,7 @@ Useful for:
 - reproducing "what does my tool do when the ECU returns NRC 0x33?" scenarios on demand
 
 > **Project status:** early scaffold. The simulation engine, both J2534 shims, and their tests
-> build and pass. The GPUI front-end is written against `gpui 0.2` but **has not been compiled yet**,
+> build and pass. The GPUI front-end is written against `gpui 0.2`
 > so expect small API fixes on the first build. See [Status](#status).
 
 ## Features
@@ -219,6 +221,26 @@ cargo fmt && cargo test
 
 Corrections to the 05.00 details from anyone with access to the official specification are
 especially appreciated.
+
+## Background
+
+This project was built to solve a practical problem while developing diagnostic software:
+I needed a way to simulate fault codes and live data without a vehicle on the bench.
+Real cars aren't always available, and they can't be told to throw a specific DTC or a
+specific sensor value on demand. j2534-sim fills that gap. It presents itself to a
+diagnostic tool as a standard J2534 Pass-Thru device, then answers requests from simulated
+ECUs whose live data and fault codes can be edited on the fly.
+
+## Credits
+
+Created by arthur-rl, who defined the requirements and tested the application.
+The code was written by Claude (Anthropic's AI assistant) from that specification:
+the Rust workspace, both J2534 shims, the ISO-TP and UDS simulation engine, and the
+GPUI interface.
+
+AI-assisted code deserves the same scrutiny as any other. The 05.00 details in
+particular should be checked against the official SAE J2534-1 specification (see
+[API 04.04 vs 05.00](#api-0404-vs-0500)).
 
 ## License
 
