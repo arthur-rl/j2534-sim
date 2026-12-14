@@ -1,0 +1,51 @@
+# ---- Rust / Cargo ----
+/target/
+**/target/
+**/*.rs.bk
+*.pdb
+
+# Cargo.lock: this workspace ships a binary (j2534-sim) and cdylibs, so commit
+# the lockfile for reproducible builds. Remove the next line if you want it tracked.
+# Cargo.lock
+
+# ---- Build artifacts (shim DLLs / shared libs copied into release folders) ----
+*.dll
+*.lib
+*.exp
+*.so
+*.dylib
+*.exe
+/dist/
+/release/
+x86/
+x64/
+
+# ---- Simulator runtime files ----
+# Local config/session state written by the app (APPDATA / ~/.config/j2534-sim)
+config.json
+session*.json
+*.log
+traces/
+captures/
+
+# ---- Generated driver registration manifests (Linux) ----
+PassThruSupport.*/
+
+# ---- IDEs / editors ----
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+.helix/
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Misc ----
+*.zip
+*.tmp
+.env

@@ -1,0 +1,9 @@
+[package]
+name = "ecu-sim"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+shared = { path = "../shared" }
+j2534-core = { path = "../j2534-core" }
+serde_json.workspace = true

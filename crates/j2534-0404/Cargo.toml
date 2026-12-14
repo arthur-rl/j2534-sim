@@ -1,0 +1,12 @@
+[package]
+name = "j2534-0404"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "j2534_0404"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+j2534-core = { path = "../j2534-core" }
+ecu-sim = { path = "../ecu-sim" }

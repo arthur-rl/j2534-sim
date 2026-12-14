@@ -1,0 +1,17 @@
+[package]
+name = "app"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "j2534-sim"
+path = "src/main.rs"
+
+[dependencies]
+shared = { path = "../shared" }
+ecu-sim = { path = "../ecu-sim" }
+gpui = "0.2"
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"

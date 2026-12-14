@@ -1,0 +1,8 @@
+[package]
+name = "j2534-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+shared = { path = "../shared" }
+serde_json.workspace = true
