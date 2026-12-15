@@ -119,8 +119,10 @@ fn mode_07(p: &EcuProfile) -> Option<Vec<u8>> {
 
 /// 04 -> 44. Clears all DTCs + freeze frames. Same effect as UDS 14 FF FF FF.
 fn mode_04(p: &mut EcuProfile) -> Option<Vec<u8>> {
-    // Consider pulling the "clear all" loop out of uds::svc_14 into a shared fn.
-    todo!()
+    for dtc in p.dtcs.iter_mut() {
+        dtc.status = 0;
+    }
+    return Some(vec![0x44]);
 }
 
 /// 09 INFOTYPE -> 49 INFOTYPE count data
